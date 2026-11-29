@@ -1,0 +1,21 @@
+<nav class="navbar navbar-expand navbar-dark bg-dark mb-4">
+  <div class="container">
+    <a class="navbar-brand fw-bold" routerLink="/">ReelDesk</a>
+    <ul class="navbar-nav me-auto">
+      <li class="nav-item"><a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Browse</a></li>
+      @if (auth.isStaff()) {
+        <li class="nav-item"><a class="nav-link" routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/admin/titles" routerLinkActive="active">CMS</a></li>
+      }
+    </ul>
+    @if (auth.user(); as u) {
+      <span class="navbar-text me-3 small">{{ u.displayName }} · {{ u.role }}</span>
+      <button class="btn btn-sm btn-outline-light" (click)="auth.logout()">Sign out</button>
+    } @else {
+      <a class="btn btn-sm btn-outline-light" routerLink="/login">Sign in</a>
+    }
+  </div>
+</nav>
+<main class="container pb-5">
+  <router-outlet />
+</main>
