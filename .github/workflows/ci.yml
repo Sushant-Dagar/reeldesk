@@ -120,7 +120,7 @@ jobs:
           kubectl -n reeldesk port-forward svc/prometheus 9091:9090 >/dev/null 2>&1 &
           sleep 3
           for i in $(seq 1 20); do
-            UP=$(curl -fsS 'http://localhost:9091/api/v1/query?query=sum%20by%20(service)%20(up)' | jq -r '[.data.result[] | select(.value[1]=="1") | .metric.service] | sort | join(",")')
+            UP=$(curl -fsS 'http://localhost:9091/api/v1/query?query=sum%20by%20(service)%20(up)' | jq -r '[.data.result[] | select((.value[1] | tonumber) > 0) | .metric.service] | sort | join(",")')
             echo "targets up: $UP"
             [[ "$UP" == *analytics* && "$UP" == *api* ]] && exit 0
             sleep 5
