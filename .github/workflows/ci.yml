@@ -131,4 +131,7 @@ jobs:
         run: |
           kubectl -n reeldesk get pods -o wide
           kubectl -n reeldesk describe pods | tail -200
-          for d in api analytics; do echo "--- $d"; kubectl -n reeldesk logs deployment/$d --all-containers --tail=200 || true; done
+          for app in api analytics; do
+            echo "--- $app (WARN/ERROR from every pod)"
+            kubectl -n reeldesk logs -l app=$app --prefix --tail=-1 | grep -E '"level":"(WARN|ERROR)"|Exception|^\s+at ' | head -150 || true
+          done

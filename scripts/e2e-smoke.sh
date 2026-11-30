@@ -19,9 +19,9 @@ EMAIL="e2e-$(date +%s)@reeldesk.test"
 TOKEN=$(curl -fsS -X POST "$BASE/api/auth/register" -H 'Content-Type: application/json' \
   -d "{\"email\":\"$EMAIL\",\"password\":\"e2e-pass-123\",\"displayName\":\"E2E\"}" | jq -r .token)
 
-CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/api/playback/episodes/$EPISODE/progress" \
+CODE=$(curl -s -o /tmp/progress.json -w '%{http_code}' -X POST "$BASE/api/playback/episodes/$EPISODE/progress" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"positionSeconds":42}')
-[ "$CODE" = "202" ] || { echo "progress returned $CODE, expected 202"; exit 1; }
+[ "$CODE" = "202" ] || { echo "progress returned $CODE, expected 202: $(cat /tmp/progress.json)"; exit 1; }
 
 for i in $(seq 1 30); do
   BODY=$(curl -fsS "$BASE/api/me/continue-watching" -H "Authorization: Bearer $TOKEN")
