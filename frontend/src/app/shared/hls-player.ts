@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, effect, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, effect, input, output, signal, viewChild } from '@angular/core';
 import type Hls from 'hls.js';
 
 /** Plays an HLS manifest: native on Safari/iOS, hls.js (lazy-loaded chunk) everywhere else. */
@@ -16,7 +16,10 @@ import type Hls from 'hls.js';
 export class HlsPlayer implements OnDestroy {
   readonly src = input.required<string>();
   readonly autoplay = input(true);
+  /** Playback position in whole seconds: every ~15 s while playing, and on pause/end. */
+  readonly progress = output<number>();
   protected readonly error = signal<string | null>(null);
+  private lastReported = 0;
 
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
   private hls: Hls | null = null;
@@ -32,6 +35,16 @@ export class HlsPlayer implements OnDestroy {
     this.error.set(null);
     this.hls?.destroy();
     this.hls = null;
+    this.lastReported = 0;
+    const report = () => {
+      this.lastReported = el.currentTime;
+      this.progress.emit(Math.floor(el.currentTime));
+    };
+    el.ontimeupdate = () => {
+      if (Math.abs(el.currentTime - this.lastReported) >= 15) report();
+    };
+    el.onpause = report;
+    el.onended = report;
 
     if (el.canPlayType('application/vnd.apple.mpegurl')) {
       el.src = url;

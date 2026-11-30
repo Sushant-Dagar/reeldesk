@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package reeldesk.analytics.v1;
+
+option java_multiple_files = true;
+option java_package = "com.reeldesk.grpc.analytics.v1";
+option java_outer_classname = "WatchHistoryProto";
+
+// Read side of the analytics service. The catalog API calls it to build
+// "continue watching" rows and trending lists; writes arrive over Kafka.
+service WatchHistory {
+  rpc GetContinueWatching(ContinueWatchingRequest) returns (ContinueWatchingResponse);
+  rpc GetTrending(TrendingRequest) returns (TrendingResponse);
+}
+
+message ContinueWatchingRequest {
+  int64 user_id = 1;
+  int32 limit = 2;  // 1..50, server clamps
+}
+
+message WatchProgress {
+  int64 episode_id = 1;
+  int64 title_id = 2;
+  int32 position_seconds = 3;
+  int32 duration_seconds = 4;
+  int64 updated_at_epoch_ms = 5;
+}
+
+message ContinueWatchingResponse {
+  repeated WatchProgress items = 1;
+}
+
+message TrendingRequest {
+  int32 days = 1;   // look-back window, 1..30
+  int32 limit = 2;  // 1..50
+}
+
+message TrendingTitle {
+  int64 title_id = 1;
+  int64 viewers = 2;  // distinct users who watched in the window
+}
+
+message TrendingResponse {
+  repeated TrendingTitle titles = 1;
+}

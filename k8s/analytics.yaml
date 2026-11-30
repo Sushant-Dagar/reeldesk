@@ -1,0 +1,88 @@
+# Headless Service: DNS returns every pod IP, so the API's gRPC client (round_robin) balances
+# per call. A normal ClusterIP would pin each long-lived HTTP/2 connection to a single pod.
+apiVersion: v1
+kind: Service
+metadata:
+  name: analytics
+spec:
+  clusterIP: None
+  selector: { app: analytics }
+  ports:
+    - name: grpc
+      port: 9090
+    - name: http
+      port: 8090
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analytics
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: analytics }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: analytics }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8090"
+        prometheus.io/path: /actuator/prometheus
+    spec:
+      terminationGracePeriodSeconds: 30
+      initContainers:
+        - name: wait-for-deps
+          image: busybox:1.36
+          command: ["sh", "-c", "for hp in kafka:9092 mongo:27017; do until nc -z ${hp%:*} ${hp##*:}; do echo waiting for $hp; sleep 2; done; done"]
+      containers:
+        - name: analytics
+          image: reeldesk-analytics
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef: { name: reeldesk-config }
+          ports:
+            - { name: grpc, containerPort: 9090 }
+            - { name: http, containerPort: 8090 }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+          # native Kubernetes gRPC probe against the standard grpc.health.v1 service
+          readinessProbe:
+            grpc: { port: 9090 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 200m, memory: 384Mi }
+            limits: { memory: 768Mi }
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: analytics
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: analytics }
+  # consumers beyond the topic's 6 partitions would sit idle, so cap at 6
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: analytics
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: analytics }

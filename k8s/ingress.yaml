@@ -1,0 +1,18 @@
+# Only the web tier is exposed; nginx in the web pods proxies /api to the api Service.
+# Actuator and gRPC ports stay cluster-internal.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: reeldesk
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: reeldesk.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port: { number: 80 }

@@ -6,3 +6,4 @@ frontend/.angular/
 .vscode/
 *.iml
 .env
+analytics/target/

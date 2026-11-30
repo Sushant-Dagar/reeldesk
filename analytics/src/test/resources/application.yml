@@ -1,0 +1,25 @@
+spring:
+  data:
+    mongodb:
+      # CI starts a MongoDB service container; locally: docker compose up -d mongo
+      uri: ${MONGODB_URI:mongodb://localhost:27017/reeldesk_analytics_test}
+      auto-index-creation: true
+  kafka:
+    consumer:
+      group-id: reeldesk-analytics-test
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+
+analytics:
+  playback-topic: test.playback-events
+  grpc-port: 0

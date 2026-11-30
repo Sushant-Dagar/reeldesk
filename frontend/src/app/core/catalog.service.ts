@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Category, Page, Playback, TitleDetail, TitleSummary } from './models';
+import { Category, ContinueWatching, Page, Playback, TitleDetail, TitleSummary } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
@@ -24,5 +24,14 @@ export class CatalogService {
 
   playback(episodeId: number): Observable<Playback> {
     return this.http.get<Playback>(`/api/playback/episodes/${episodeId}`);
+  }
+
+  /** Player heartbeat; the API answers 202 and forwards it to Kafka. */
+  reportProgress(episodeId: number, positionSeconds: number): Observable<void> {
+    return this.http.post<void>(`/api/playback/episodes/${episodeId}/progress`, { positionSeconds });
+  }
+
+  continueWatching(limit = 10): Observable<ContinueWatching> {
+    return this.http.get<ContinueWatching>('/api/me/continue-watching', { params: { limit } });
   }
 }

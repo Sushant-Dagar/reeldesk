@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: reeldesk
+
+resources:
+  - namespace.yaml
+  - config.yaml
+  - mysql.yaml
+  - mongo.yaml
+  - kafka.yaml
+  - analytics.yaml
+  - api.yaml
+  - web.yaml
+  - ingress.yaml
+  - monitoring.yaml
+
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - prometheus.yml=monitoring/prometheus-k8s.yml
+      - alerts.yml=monitoring/alerts.yml
+  - name: grafana-provisioning
+    files:
+      - datasource.yml=monitoring/grafana-datasource.yml
+      - dashboards.yml=monitoring/grafana-dashboards.yml
+  - name: grafana-dashboards
+    files:
+      - monitoring/reeldesk-overview.json
+
+images:
+  - name: reeldesk-api
+    newTag: local
+  - name: reeldesk-analytics
+    newTag: local
+  - name: reeldesk-web
+    newTag: local

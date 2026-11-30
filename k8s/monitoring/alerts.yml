@@ -1,0 +1,36 @@
+groups:
+  - name: reeldesk
+    rules:
+      - alert: ApiHighErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{application="reeldesk-api",status=~"5.."}[5m]))
+            / sum(rate(http_server_requests_seconds_count{application="reeldesk-api"}[5m])) > 0.02
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: More than 2% of API requests are failing
+      - alert: ApiSlowP95
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application="reeldesk-api"}[5m]))) > 0.5
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: API p95 latency above 500 ms
+      - alert: AnalyticsCircuitOpen
+        expr: max(resilience4j_circuitbreaker_state{name="analytics",state="open"}) == 1
+        for: 2m
+        labels: { severity: ticket }
+        annotations:
+          summary: Continue-watching is degraded; the API stopped calling the analytics service
+      - alert: PlaybackEventsFailing
+        expr: sum(rate(reeldesk_playback_events_total{result="failed"}[5m])) > 0
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: Playback events are not reaching Kafka
+      - alert: KafkaConsumerLagGrowing
+        expr: sum(kafka_consumer_fetch_manager_records_lag_max{application="reeldesk-analytics"}) > 10000
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: Analytics is falling behind the playback-events topic

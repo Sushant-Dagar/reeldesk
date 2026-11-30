@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: reeldesk-analytics
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/reeldesk_analytics}
+      auto-index-creation: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: reeldesk-analytics
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      properties:
+        metadata.max.age.ms: 30000   # notice new partitions/topics within 30 s, not the 5 min default
+    producer:
+      # used only by the dead-letter recoverer
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    listener:
+      concurrency: ${KAFKA_CONSUMER_CONCURRENCY:3}
+
+server:
+  port: ${PORT:8090}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+analytics:
+  playback-topic: ${PLAYBACK_TOPIC:reeldesk.playback-events}
+  grpc-port: ${GRPC_PORT:9090}

@@ -24,3 +24,8 @@ reeldesk:
     password: admin-password-123
   cors-origins: http://localhost:4200
   seed-demo: false
+  analytics:
+    enabled: false
+    grpc-target: dns:///localhost:9090
+    grpc-deadline: 300ms
+    playback-topic: test.playback-events

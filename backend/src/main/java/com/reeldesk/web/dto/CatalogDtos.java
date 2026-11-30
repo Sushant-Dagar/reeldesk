@@ -65,6 +65,19 @@ public final class CatalogDtos {
     public record PlaybackResponse(Long episodeId, String manifestUrl, Instant expiresAt) {
     }
 
+    public record ProgressRequest(@Min(0) @Max(36000) int positionSeconds) {
+    }
+
+    public record ContinueWatchingItem(Long episodeId, String episodeName, int seasonNumber, int episodeNumber,
+                                       String titleSlug, String titleName, String posterUrl,
+                                       int positionSeconds, int durationSeconds, int percentWatched,
+                                       Instant lastWatchedAt) {
+    }
+
+    /** {@code degraded} tells the UI the row may be incomplete because analytics was unavailable. */
+    public record ContinueWatchingResponse(List<ContinueWatchingItem> items, boolean degraded) {
+    }
+
     public record DashboardStats(long totalTitles, long published, long drafts, long archived,
                                  long episodes, long users) {
     }

@@ -26,7 +26,7 @@ type State = { status: 'loading' } | { status: 'error'; message: string } | { st
       @case ('ok') {
         @let t = title()!;
         @if (manifest()) {
-          <app-hls-player class="d-block mb-4" [src]="manifest()!" />
+          <app-hls-player class="d-block mb-4" [src]="manifest()!" (progress)="onProgress($event)" />
         }
         <div class="row g-4">
           <div class="col-md-3">
@@ -74,6 +74,7 @@ export class TitlePage {
   readonly manifest = signal<string | null>(null);
   readonly playError = signal<string | null>(null);
   readonly starting = signal<number | null>(null);
+  private playingEpisode: number | null = null;
 
   readonly state = toSignal(
     toObservable(this.slug).pipe(
@@ -108,6 +109,7 @@ export class TitlePage {
     this.catalog.playback(episode.id).subscribe({
       next: (p) => {
         this.manifest.set(p.manifestUrl);
+        this.playingEpisode = episode.id;
         this.starting.set(null);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       },
@@ -116,5 +118,11 @@ export class TitlePage {
         this.starting.set(null);
       },
     });
+  }
+
+  /** Best effort: a dropped heartbeat only costs a few seconds of resume position. */
+  onProgress(positionSeconds: number): void {
+    if (this.playingEpisode === null) return;
+    this.catalog.reportProgress(this.playingEpisode, positionSeconds).subscribe({ error: () => undefined });
   }
 }

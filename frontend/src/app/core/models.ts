@@ -93,3 +93,23 @@ export interface DashboardStats {
 }
 
 export const MATURITY_RATINGS = ['U', 'U/A 7+', 'U/A 13+', 'U/A 16+', 'A'] as const;
+
+export interface ContinueWatchingItem {
+  episodeId: number;
+  episodeName: string;
+  seasonNumber: number;
+  episodeNumber: number;
+  titleSlug: string;
+  titleName: string;
+  posterUrl: string;
+  positionSeconds: number;
+  durationSeconds: number;
+  percentWatched: number;
+  lastWatchedAt: string;
+}
+
+export interface ContinueWatching {
+  items: ContinueWatchingItem[];
+  /** true when the analytics service was unavailable and the row may be incomplete */
+  degraded: boolean;
+}
