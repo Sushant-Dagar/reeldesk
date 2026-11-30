@@ -25,7 +25,7 @@ spring:
       properties:
         enable.idempotence: true
         linger.ms: 20            # small batching window for heartbeat bursts
-        delivery.timeout.ms: 30000
+        delivery.timeout.ms: 45000   # must be >= linger.ms + request.timeout.ms (30 s)
 
 server:
   port: ${PORT:8080}
