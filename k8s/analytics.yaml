@@ -61,6 +61,7 @@ spec:
             limits: { memory: 768Mi }
           securityContext:
             runAsNonRoot: true
+            runAsUser: 10001   # numeric, so the kubelet can verify it is not root
             allowPrivilegeEscalation: false
 ---
 apiVersion: autoscaling/v2
