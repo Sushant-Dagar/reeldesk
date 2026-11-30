@@ -29,3 +29,13 @@ reeldesk:
     grpc-target: dns:///localhost:9090
     grpc-deadline: 300ms
     playback-topic: test.playback-events
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
